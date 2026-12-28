@@ -1,3 +1,4 @@
+import json
 import unittest
 from pathlib import Path
 from threading import Thread
@@ -25,4 +26,16 @@ class StudioTests(unittest.TestCase):
         req=Request(self.url+'/api/chat',b'{"model":"unknown","messages":[]}',{'Content-Type':'application/json'},method='POST')
         with self.assertRaises(HTTPError) as ctx:urlopen(req)
         self.assertEqual(ctx.exception.code,400)
+    def test_non_object_chat_json(self):
+        for payload in ([], [1], None, True, 42, 3.14, 'text'):
+            with self.subTest(payload=payload):
+                req = Request(self.url+'/api/chat', json.dumps(payload).encode('utf-8'),
+                              {'Content-Type': 'application/json'}, method='POST')
+                with self.assertRaises(HTTPError) as ctx:
+                    urlopen(req, timeout=5)
+                with ctx.exception as response:
+                    self.assertEqual(response.code, 400)
+                    self.assertEqual(response.headers.get_content_type(), 'application/json')
+                    self.assertEqual(json.load(response), {'error': 'JSON должен быть объектом'})
+
 if __name__=='__main__':unittest.main()

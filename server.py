@@ -43,6 +43,8 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < size <= 128_000:
                 return self.send_data(413, {'error': 'Недопустимый размер запроса'})
             payload = json.loads(self.rfile.read(size))
+            if not isinstance(payload, dict):
+                return self.send_data(400, {'error': 'JSON должен быть объектом'})
             model = payload.get('model')
             messages = payload.get('messages')
             if model not in ALLOWED_MODELS or not isinstance(messages,list) or not 1 <= len(messages) <= 40:
